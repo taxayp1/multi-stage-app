@@ -1,4 +1,3 @@
-cat > pipeline-definition.json << EOF
 {
   "pipeline": {
     "name": "multi-stage-pipeline",
@@ -166,4 +165,3 @@ cat > pipeline-definition.json << EOF
     ]
   }
 }
-EOF
