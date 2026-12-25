@@ -1,0 +1,169 @@
+cat > pipeline-definition.json << EOF
+{
+  "pipeline": {
+    "name": "multi-stage-pipeline",
+    "roleArn": "$CODEPIPELINE_ROLE_ARN",
+    "artifactStore": {
+      "type": "S3",
+      "location": "$S3_BUCKET"
+    },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "Source",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "ThirdParty",
+              "provider": "GitHub",
+              "version": "1"
+            },
+            "configuration": {
+              "Owner": "$GITHUB_USERNAME",
+              "Repo": "multi-stage-app",
+              "Branch": "main",
+              "OAuthToken": "$GITHUB_TOKEN"
+            },
+            "outputArtifacts": [
+              {
+                "name": "SourceCode"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Build",
+        "actions": [
+          {
+            "name": "BuildAction",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "multi-stage-app-build"
+            },
+            "inputArtifacts": [
+              {
+                "name": "SourceCode"
+              }
+            ],
+            "outputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "DeployToDev",
+        "actions": [
+          {
+            "name": "DeployToDev",
+            "actionTypeId": {
+              "category": "Deploy",
+              "owner": "AWS",
+              "provider": "CodeDeploy",
+              "version": "1"
+            },
+            "configuration": {
+              "ApplicationName": "multi-stage-app",
+              "DeploymentGroupName": "dev-deployment-group"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "TestApproval",
+        "actions": [
+          {
+            "name": "ApproveTestDeployment",
+            "actionTypeId": {
+              "category": "Approval",
+              "owner": "AWS",
+              "provider": "Manual",
+              "version": "1"
+            },
+            "configuration": {
+              "CustomData": "Approve deployment to Test environment?"
+            }
+          }
+        ]
+      },
+      {
+        "name": "DeployToTest",
+        "actions": [
+          {
+            "name": "DeployToTest",
+            "actionTypeId": {
+              "category": "Deploy",
+              "owner": "AWS",
+              "provider": "CodeDeploy",
+              "version": "1"
+            },
+            "configuration": {
+              "ApplicationName": "multi-stage-app",
+              "DeploymentGroupName": "test-deployment-group"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ProductionApproval",
+        "actions": [
+          {
+            "name": "ApproveProductionDeployment",
+            "actionTypeId": {
+              "category": "Approval",
+              "owner": "AWS",
+              "provider": "Manual",
+              "version": "1"
+            },
+            "configuration": {
+              "CustomData": "Approve deployment to Production environment?"
+            }
+          }
+        ]
+      },
+      {
+        "name": "DeployToProd",
+        "actions": [
+          {
+            "name": "DeployToProd",
+            "actionTypeId": {
+              "category": "Deploy",
+              "owner": "AWS",
+              "provider": "CodeDeploy",
+              "version": "1"
+            },
+            "configuration": {
+              "ApplicationName": "multi-stage-app",
+              "DeploymentGroupName": "prod-deployment-group"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+EOF
